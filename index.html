@@ -1328,7 +1328,7 @@ textarea.fi { resize: vertical; min-height: 60px; }
   </button>
 </nav>
 
-<div class="app-version">v1.36.3</div>
+<div class="app-version">v1.37</div>
 
 <!-- ═══════════════════════════════════════ MAIN BODY -->
 <div class="app-body">
@@ -1366,17 +1366,54 @@ textarea.fi { resize: vertical; min-height: 60px; }
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
             Integration
           </div>
+
           <div class="field">
-            <label>Zapier Webhook URL</label>
-            <input class="fi" type="url" id="zapierUrl" placeholder="https://hooks.zapier.com/hooks/catch/..." oninput="regen()">
-            <button class="add-stmt-btn" id="testWebhookBtn" style="margin-top:8px;" onclick="testWebhook()" type="button">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
-              Test Webhook
-            </button>
-            <div class="hint" id="testWebhookResult" style="display:none; margin-top:6px;"></div>
+            <label>Submission method</label>
+            <div class="layout-toggle-group" id="submissionMethodToggle">
+              <button class="layout-opt active" id="methodOptZapier" onclick="setSubmissionMethod('zapier')" type="button">
+                <span>Zapier</span>
+              </button>
+              <button class="layout-opt" id="methodOptN8n" onclick="setSubmissionMethod('n8n')" type="button">
+                <span>n8n + Turnstile</span>
+              </button>
+            </div>
+            <div class="hint" style="margin-top:6px;">Zapier is the existing method and stays the default. n8n + Turnstile is the new allto proxy method with spam protection.</div>
+          </div>
+
+          <!-- Zapier method fields -->
+          <div id="zapierMethodFields">
+            <div class="field">
+              <label>Zapier Webhook URL</label>
+              <input class="fi" type="url" id="zapierUrl" placeholder="https://hooks.zapier.com/hooks/catch/..." oninput="regen()">
+              <button class="add-stmt-btn" id="testWebhookBtn" style="margin-top:8px;" onclick="testWebhook()" type="button">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+                Test Webhook
+              </button>
+              <div class="hint" id="testWebhookResult" style="display:none; margin-top:6px;"></div>
+              <div class="info-box">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Set up your Zap in Zapier first (Webhooks → Catch Hook), then paste the URL here. All form submissions POST to this endpoint. Use "Test Webhook" to send a sample submission and confirm it arrives in Zapier.
+              </div>
+            </div>
+          </div>
+
+          <!-- n8n + Turnstile method fields -->
+          <div id="n8nMethodFields" style="display:none;">
+            <div class="field">
+              <label>n8n production webhook URL</label>
+              <input class="fi" type="url" id="n8nUrl" placeholder="https://your-n8n-instance.example.com/webhook/your-id" oninput="validateN8nUrl(); regen()">
+              <div class="hint">Paste your n8n <strong>production</strong> webhook URL (Webhook node). allto will hide this value behind a private same-site path when the site is published.</div>
+              <div class="hint" id="n8nUrlWarning" style="display:none; color:var(--danger);"></div>
+            </div>
+            <div class="field">
+              <label>Turnstile site key</label>
+              <input class="fi" type="text" id="turnstileSiteKey" placeholder="e.g. 0x4AAAAAAA..." oninput="validateTurnstileKey(); regen()">
+              <div class="hint">Public key — one shared Turnstile widget can cover up to 10 site domains. For testing, you can use Cloudflare's dummy site key <code>1x00000000000000000000AA</code>.</div>
+              <div class="hint" id="turnstileKeyWarning" style="display:none; color:var(--danger);"></div>
+            </div>
             <div class="info-box">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-              Set up your Zap in Zapier first (Webhooks → Catch Hook), then paste the URL here. All form submissions POST to this endpoint. Use "Test Webhook" to send a sample submission and confirm it arrives in Zapier.
+              Submissions go through the allto proxy + Cloudflare Turnstile before reaching n8n. See the "Proxy Setup" panel next to the generated code for the required-fields list, a ready-to-paste config snippet, and a publish checklist.
             </div>
           </div>
         </div>
@@ -1775,6 +1812,10 @@ textarea.fi { resize: vertical; min-height: 60px; }
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
           Code
         </button>
+        <button class="view-btn" id="viewBtnProxy" onclick="switchView('proxy')" style="display:none;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+          Proxy Setup
+        </button>
       </div>
       <div class="preview-spacer"></div>
       <div class="live-badge">
@@ -1823,6 +1864,24 @@ textarea.fi { resize: vertical; min-height: 60px; }
             </button>
           </div>
           <textarea class="code-textarea" id="codeOutput" readonly spellcheck="false"></textarea>
+        </div>
+      </div>
+
+      <!-- PROXY SETUP VIEW (n8n method only) -->
+      <div class="preview-view" id="viewProxy">
+        <div class="code-view">
+          <div class="code-toolbar">
+            <div class="code-filename">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: rgba(255,255,255,0.3)"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+              <span>proxy-setup.txt</span>
+            </div>
+            <div class="code-spacer"></div>
+            <button class="copy-btn" id="copyProxyBtn" onclick="copyProxySetup()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copy Setup
+            </button>
+          </div>
+          <textarea class="code-textarea" id="proxyOutput" readonly spellcheck="false"></textarea>
         </div>
       </div>
     </div>
@@ -2198,6 +2257,9 @@ function generateCode() {
   const appRef = gv('appRef') || 'Support Form';
   const siteDesc = gv('siteDesc') || '';
   const zapierUrl = gv('zapierUrl') || 'https://hooks.zapier.com/hooks/catch/YOUR_HOOK/';
+  const n8nUrl = gv('n8nUrl') || 'https://your-n8n-instance.example.com/webhook/your-id';
+  const turnstileSiteKey = gv('turnstileSiteKey') || 'YOUR_TURNSTILE_SITE_KEY';
+  const useN8n = submissionMethod === 'n8n';
   const primaryColor = gv('primaryColor') || '#4da16e';
   const btnRadius = gv('btnRadius') || '20px';
   const formWidth = gv('formWidth') || '700px';
@@ -2308,7 +2370,7 @@ ${demoSectionHTML}`;
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>${escHtml(siteDesc) || 'Support Form'}</title>${fontLinkTag}
+  <title>${escHtml(siteDesc) || 'Support Form'}</title>${fontLinkTag}${useN8n ? '\n  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer><\/script>' : ''}
   <style>
     .gether-support-form,
     .gether-support-form *,
@@ -2421,6 +2483,10 @@ ${demoSectionHTML}`;
 ${sectionsHTML}
 
 ${consentHTML}
+${useN8n && !previewEnabled ? `
+    <div class="cf-turnstile" data-sitekey="${escHtml(turnstileSiteKey)}" data-theme="light"></div>
+    <div class="field-error" id="turnstile-error">Please complete the verification above.</div>
+    <div class="field-error" id="form-error"></div>` : ''}
 
     <button type="submit">${escHtml(generateBtnText)}</button>
   </form>
@@ -2435,7 +2501,10 @@ ${previewEnabled ? `<div id="preview-section" class="section-box">
       <div id="letter-signoff" contenteditable="false"></div>
     </div>
     <input type="hidden" id="hidden-name" name="name">
-    <input type="hidden" id="hidden-email" name="email">
+    <input type="hidden" id="hidden-email" name="email">${useN8n ? `
+    <div class="cf-turnstile" data-sitekey="${escHtml(turnstileSiteKey)}" data-theme="light"></div>
+    <div class="field-error" id="turnstile-error">Please complete the verification above.</div>
+    <div class="field-error" id="form-error"></div>` : ''}
     <button type="button" class="btn-secondary" onclick="goBackToForm()">\u2190 Back</button>
     <button type="submit">${escHtml(submitBtnText)}</button>
   </form>
@@ -2449,7 +2518,7 @@ ${previewEnabled ? `<div id="preview-section" class="section-box">
 </div>
 
 <script>
-const reasonOptions = {
+${useN8n ? `const WEBHOOK_URL = '${jsEsc(n8nUrl)}';\n` : ''}const reasonOptions = {
 ${reasonOptionsLines}
 };
 
@@ -2503,24 +2572,24 @@ function buildLetterBodyHTML(reasons, additional) {
   const hasAdditional = !!additional;
 
   if (openingPara) {
-    html += '<p>Dear Officer,</p>';
-    html += '<p>' + openingPara + '</p>';
+    html += '<p>Dear Officer,</p><br>';
+    html += '<p>' + openingPara + '</p><br>';
   }
 
   function statementsBlock() {
     if (!hasReasons) return '';
     let s = '';
-    if (stmtIntro) s += '<p>' + stmtIntro + '</p>';
+    if (stmtIntro) s += '<p>' + stmtIntro + '</p><br>';
     s += '<ul>';
     reasons.forEach(key => { s += '<li>' + pickRandom(reasonOptions[key]) + '</li>'; });
-    s += '</ul>';
+    s += '</ul><br>';
     return s;
   }
 
   function commentsBlock(leading) {
     if (!hasAdditional) return '';
-    if (leading || !hasReasons) return '<p>' + additional + '</p>';
-    return '<p>' + (commentsIntro ? commentsIntro + ' ' : '') + additional + '</p>';
+    if (leading || !hasReasons) return '<p>' + additional + '</p><br>';
+    return '<p>' + (commentsIntro ? commentsIntro + ' ' : '') + additional + '</p><br>';
   }
 
   if (commentsBeforeStatements) {
@@ -2531,7 +2600,7 @@ function buildLetterBodyHTML(reasons, additional) {
     html += commentsBlock(false);
   }
 
-  if (closingLine) html += '<p>' + closingLine + '</p>';
+  if (closingLine) html += '<p>' + closingLine + '</p><br>';
   return html;
 }
 
@@ -2572,6 +2641,7 @@ function goBackToForm() {
   document.getElementById('preview-section').style.display = 'none';
   document.getElementById('letter-form-container').style.display = 'block';
   document.getElementById('letter-form-container').scrollIntoView({ behavior: 'smooth' });
+  ${useN8n ? "if (window.turnstile) window.turnstile.reset();" : ""}
 }
 
 function finaliseSubmission(event) {
@@ -2582,7 +2652,8 @@ function finaliseSubmission(event) {
   const letterHTML = letterBody + signOff;
   const name = document.getElementById('hidden-name').value;
   const email = document.getElementById('hidden-email').value;
-  submitToZapier(name, email, letterHTML);
+  const btn = event.target.querySelector('button[type="submit"]');
+  ${useN8n ? "submitToN8n(name, email, letterHTML, btn);" : "submitToZapier(name, email, letterHTML);"}
 }
 ` : `
 function directSubmit(event) {
@@ -2601,10 +2672,72 @@ function directSubmit(event) {
     return;
   }
   const letterHTML = buildLetterHTML(name, reasons, additional);
-  submitToZapier(name, email, letterHTML);
+  const btn = event.target.querySelector('button[type="submit"]');
+  ${useN8n ? "submitToN8n(name, email, letterHTML, btn);" : "submitToZapier(name, email, letterHTML);"}
 }
 `}
 
+${useN8n ? `
+function submitToN8n(name, email, letterHTML, btn) {
+  const honeypot = document.getElementById('website').value;
+  if (honeypot) {
+    ${previewEnabled ? "document.getElementById('preview-section').style.display = 'none';" : "document.getElementById('letter-form-container').style.display = 'none';"}
+    document.getElementById('thank-you-section').style.display = 'block';
+    return;
+  }
+
+  const turnstileInput = document.querySelector('[name="cf-turnstile-response"]');
+  const turnstileToken = turnstileInput ? turnstileInput.value : '';
+  const turnstileError = document.getElementById('turnstile-error');
+  const formError = document.getElementById('form-error');
+  if (formError) formError.classList.remove('visible');
+  if (!turnstileToken) {
+    if (turnstileError) turnstileError.classList.add('visible');
+    return;
+  }
+  if (turnstileError) turnstileError.classList.remove('visible');
+
+  const address1 = document.getElementById('address1').value.trim();
+  const address2 = document.getElementById('address2').value.trim();
+  const citytown = document.getElementById('citytown').value.trim();
+  const postcode = document.getElementById('postcode').value.trim();
+  const additional = document.getElementById('additionalcomments').value.trim();
+  const reasons = Array.from(document.querySelectorAll('input[name="reasons"]:checked')).map(cb => cb.value);
+  const ageGroup = Array.from(document.querySelectorAll('input[name="age_group"]:checked')).map(cb => cb.value).join('; ');
+  const gender = Array.from(document.querySelectorAll('input[name="gender"]:checked')).map(cb => cb.value).join('; ');
+  const formData = new URLSearchParams({ name, email, address1, address2, citytown, postcode, additionalcomments: additional, reasons: reasons.join('; '), age_group: ageGroup, gender, letter: letterHTML, 'cf-turnstile-response': turnstileToken });
+
+  const originalLabel = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+
+  fetch(WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: formData.toString() })
+    .then(res => res.json().catch(() => ({})).then(data => ({ res, data })))
+    .then(({ res, data }) => {
+      const isError = !res.ok || data.ok === false;
+      if (isError) {
+        if (formError) {
+          formError.textContent = data.error || 'There was a problem submitting your form. Please try again.';
+          formError.classList.add('visible');
+        }
+        if (btn) { btn.disabled = false; btn.innerHTML = originalLabel; }
+        if (window.turnstile) window.turnstile.reset();
+        return;
+      }
+      ${previewEnabled ? "document.getElementById('preview-section').style.display = 'none';" : "document.getElementById('letter-form-container').style.display = 'none';"}
+      document.getElementById('thank-you-section').style.display = 'block';
+      document.getElementById('thank-you-section').scrollIntoView({ behavior: 'smooth' });
+    })
+    .catch(err => {
+      if (formError) {
+        formError.textContent = 'There was a problem submitting your form. Please try again.';
+        formError.classList.add('visible');
+      }
+      if (btn) { btn.disabled = false; btn.innerHTML = originalLabel; }
+      if (window.turnstile) window.turnstile.reset();
+      console.error(err);
+    });
+}
+` : `
 function submitToZapier(name, email, letterHTML) {
   const honeypot = document.getElementById('website').value;
   if (honeypot) return;
@@ -2626,6 +2759,7 @@ function submitToZapier(name, email, letterHTML) {
     })
     .catch(err => { alert('There was an error submitting the form. Please try again.'); console.error(err); });
 }
+`}
 <\/script>
 </body>
 </html>`;
@@ -2643,6 +2777,8 @@ function regen() {
   const code = generateCode();
   const ta = document.getElementById('codeOutput');
   if (ta) ta.value = code;
+  const proxyTa = document.getElementById('proxyOutput');
+  if (proxyTa) proxyTa.value = buildProxySetupText();
   renderFormPreview();
   // sync color swatch
   const col = gv('primaryColor') || '#4da16e';
@@ -2865,6 +3001,84 @@ function toggleDemo(type) {
 let statementsEnabled = true;
 let statementsRequired = false;
 let previewEnabled = true;
+let submissionMethod = 'zapier';
+
+function setSubmissionMethod(method) {
+  submissionMethod = method === 'n8n' ? 'n8n' : 'zapier';
+  document.getElementById('methodOptZapier').classList.toggle('active', submissionMethod === 'zapier');
+  document.getElementById('methodOptN8n').classList.toggle('active', submissionMethod === 'n8n');
+  document.getElementById('zapierMethodFields').style.display = submissionMethod === 'zapier' ? '' : 'none';
+  document.getElementById('n8nMethodFields').style.display = submissionMethod === 'n8n' ? '' : 'none';
+  document.getElementById('viewBtnProxy').style.display = submissionMethod === 'n8n' ? '' : 'none';
+  if (submissionMethod !== 'n8n' && document.getElementById('viewProxy').classList.contains('active')) {
+    switchView('form');
+  }
+  regen();
+}
+
+function validateN8nUrl() {
+  const url = gv('n8nUrl');
+  const warning = document.getElementById('n8nUrlWarning');
+  let msg = '';
+  if (url && !/^https:\/\//i.test(url)) {
+    msg = 'The n8n webhook URL must start with https://.';
+  } else if (url.includes('/webhook-test/')) {
+    msg = 'This looks like an n8n test URL (/webhook-test/) — it won\'t work once the site is live. Use the production webhook URL instead.';
+  }
+  warning.textContent = msg;
+  warning.style.display = msg ? 'block' : 'none';
+}
+
+function validateTurnstileKey() {
+  const key = gv('turnstileSiteKey');
+  const warning = document.getElementById('turnstileKeyWarning');
+  const msg = key ? '' : 'No Turnstile site key set — the generated form will use a YOUR_TURNSTILE_SITE_KEY placeholder until one is added.';
+  warning.textContent = msg;
+  warning.style.display = msg ? 'block' : 'none';
+}
+
+function computeRequiredFields() {
+  const req = ['name', 'email', 'address1', 'citytown', 'postcode'];
+  if (!statementsEnabled) {
+    req.push('additionalcomments');
+  } else if (statementsRequired) {
+    req.push('reasons');
+  }
+  req.push('letter');
+  return req;
+}
+
+function buildProxySetupText() {
+  const url = gv('n8nUrl') || 'https://your-n8n-instance.example.com/webhook/your-id';
+  const required = computeRequiredFields();
+  const config = { url: url, required: required, turnstile: true };
+  return [
+    'REQUIRED FIELDS (for the allto proxy hook config)',
+    JSON.stringify(required),
+    '',
+    'PROXY HOOK CONFIG (paste into allto)',
+    JSON.stringify(config, null, 2),
+    '',
+    'PUBLISH CHECKLIST',
+    '1. Paste the n8n production webhook URL into the Integration tab.',
+    '2. Paste the Turnstile site key into the Integration tab.',
+    '3. Publish the allto site and check Publish > Security lists the webhook as protected.',
+    '4. Confirm the site\'s domain is added to a Turnstile widget.',
+    '5. Add the n8n Header Auth credential (Authorization: Bearer <key>) and the matching N8N_KEY in allto.',
+    '6. Send a test submission and check the email and SharePoint row arrive.'
+  ].join('\n');
+}
+
+function copyProxySetup() {
+  const ta = document.getElementById('proxyOutput');
+  ta.select();
+  document.execCommand('copy');
+  const btn = document.getElementById('copyProxyBtn');
+  btn.textContent = '✓ Copied!';
+  setTimeout(() => {
+    btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copy Setup`;
+  }, 2200);
+}
 
 function toggleStatementsRequired() {
   statementsRequired = !statementsRequired;
@@ -3041,7 +3255,10 @@ function collectCurrentConfig() {
     genderEnabled: genderEnabled,
     genderQuestion: gv('genderQuestion'),
     genderOptions: genderOptions.slice(),
-    consents: consents.slice()
+    consents: consents.slice(),
+    submissionMethod: submissionMethod,
+    n8nUrl: gv('n8nUrl'),
+    turnstileSiteKey: gv('turnstileSiteKey')
   };
 }
 
@@ -3049,6 +3266,11 @@ function applyConfig(cfg) {
   document.getElementById('appRef').value = cfg.appRef || '';
   document.getElementById('siteDesc').value = cfg.siteDesc || '';
   document.getElementById('zapierUrl').value = ''; // always left blank — fill in per client
+  document.getElementById('n8nUrl').value = cfg.n8nUrl || '';
+  document.getElementById('turnstileSiteKey').value = cfg.turnstileSiteKey || '';
+  setSubmissionMethod(cfg.submissionMethod === 'n8n' ? 'n8n' : 'zapier');
+  validateN8nUrl();
+  validateTurnstileKey();
   document.getElementById('primaryColor').value = cfg.primaryColor || '#4da16e';
   document.getElementById('primaryColorPicker').value = cfg.primaryColor || '#4da16e';
   document.getElementById('fontName').value = cfg.fontName || '';
